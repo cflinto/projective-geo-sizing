@@ -106,45 +106,45 @@ def compute_plane_from_rays(ray1, ray2, camera_pos):
     return {'normal': normal, 'offset': d}
 
 
-def get_camera_rays(fov_x_rad, fov_y_rad, width, height):
-    screen_x, screen_y = np.meshgrid(
-        np.linspace(-1, 1, width),
-        np.linspace(-1, 1, height)
-    )
-    x = screen_x * np.tan(fov_x_rad / 2)
-    y = -screen_y * np.tan(fov_y_rad / 2)
-    z = -np.ones_like(x)
-    dirs = np.stack((x, y, z), axis=-1)
-    norms = np.linalg.norm(dirs, axis=2, keepdims=True)
-    return dirs / norms
+# def get_camera_rays(fov_x_rad, fov_y_rad, width, height):
+#     screen_x, screen_y = np.meshgrid(
+#         np.linspace(-1, 1, width),
+#         np.linspace(-1, 1, height)
+#     )
+#     x = screen_x * np.tan(fov_x_rad / 2)
+#     y = -screen_y * np.tan(fov_y_rad / 2)
+#     z = -np.ones_like(x)
+#     dirs = np.stack((x, y, z), axis=-1)
+#     norms = np.linalg.norm(dirs, axis=2, keepdims=True)
+#     return dirs / norms
 
 
-def rotate_rays(dirs, yaw_rad, pitch_rad):
-    """Apply yaw (Y) then pitch (X) rotation to camera rays."""
-    # Convert to radians
+# def rotate_rays(dirs, yaw_rad, pitch_rad):
+#     """Apply yaw (Y) then pitch (X) rotation to camera rays."""
+#     # Convert to radians
 
-    # Yaw rotation (around Y axis)
-    cos_y, sin_y = np.cos(yaw_rad), np.sin(yaw_rad)
-    R_yaw = np.array([
-        [cos_y, 0, sin_y],
-        [0, 1, 0],
-        [-sin_y, 0, cos_y]
-    ])
+#     # Yaw rotation (around Y axis)
+#     cos_y, sin_y = np.cos(yaw_rad), np.sin(yaw_rad)
+#     R_yaw = np.array([
+#         [cos_y, 0, sin_y],
+#         [0, 1, 0],
+#         [-sin_y, 0, cos_y]
+#     ])
 
-    # Pitch rotation (around X axis)
-    cos_p, sin_p = np.cos(pitch_rad), np.sin(pitch_rad)
-    R_pitch = np.array([
-        [1, 0, 0],
-        [0, cos_p, -sin_p],
-        [0, sin_p, cos_p]
-    ])
+#     # Pitch rotation (around X axis)
+#     cos_p, sin_p = np.cos(pitch_rad), np.sin(pitch_rad)
+#     R_pitch = np.array([
+#         [1, 0, 0],
+#         [0, cos_p, -sin_p],
+#         [0, sin_p, cos_p]
+#     ])
 
-    R = R_yaw @ R_pitch  # Combined rotation
+#     R = R_yaw @ R_pitch  # Combined rotation
 
-    h, w, _ = dirs.shape
-    dirs_flat = dirs.reshape(-1, 3).T
-    rotated = R @ dirs_flat
-    return rotated.T.reshape(h, w, 3)
+#     h, w, _ = dirs.shape
+#     dirs_flat = dirs.reshape(-1, 3).T
+#     rotated = R @ dirs_flat
+#     return rotated.T.reshape(h, w, 3)
 
 def get_largest_diameters(rect_x, rect_y, rect_width, rect_height):
 
@@ -247,20 +247,22 @@ def compute_global_positions(rect_x, rect_y, rect_width, rect_height):
 
     return screen_points, projected_ground_points
 
-def compute_distances(dirs, camera_pos):
-    """Compute distance from camera to ground along each ray."""
-    origin = np.array(camera_pos)
-    dir_y = dirs[:, :, 1]
+def compute_distances(ray_positions, ray_dirs):
+    """Compute distance from ray origin to ground (y=0) along each ray."""
+    origin_y = ray_positions[..., 1]
+    dir_y = ray_dirs[..., 1]
+
     dy = dir_y.copy()
-    dy[dy >= 0] = np.nan  # Ignore upward or horizontal rays
+    dy[dy >= 0] = np.nan  # Ignore rays that do not go downward
 
-    t = -origin[1] / dy  # intersection time
-    t[t < 0] = np.nan
+    t = -origin_y / dy  # intersection time
+    t[t < 0] = np.nan   # ignore negative intersections
 
-    rays = dirs * t[..., np.newaxis]
+    rays = ray_dirs * t[..., np.newaxis]
     distances = np.linalg.norm(rays, axis=2)
     distances[np.isnan(t)] = 0
     return distances
+
 
 def normalize_to_color(distances, max_distance):
     """Convert distances to grayscale 0–255."""
@@ -449,13 +451,15 @@ def main():
         camera.pitch_deg -= dy * MOUSE_SENSITIVITY
         camera.pitch_deg = np.clip(camera.pitch_deg, -89.9, 89.9)
 
-        rays = get_camera_rays(camera.FOVx_rad, camera.FOVy_rad, camera.resolution_px[0], camera.resolution_px[1])
+        # rays = get_camera_rays(camera.FOVx_rad, camera.FOVy_rad, camera.resolution_px[0], camera.resolution_px[1])
 
-        # Rotate camera rays
-        rotated_dirs = rotate_rays(rays, camera.yaw_rad, camera.pitch_rad)
+        # # Rotate camera rays
+        # rotated_dirs = rotate_rays(rays, camera.yaw_rad, camera.pitch_rad)
+
+        ray_positions, ray_dirs = camera.get_camera_rays()
 
         # Compute ground intersection distances
-        distances = compute_distances(rotated_dirs, camera.position)
+        distances = compute_distances(ray_positions, ray_dirs)
 
         # compute rectangle corners in 3D space
         rect_x = (WIDTH // 2) + rect_pos[0]

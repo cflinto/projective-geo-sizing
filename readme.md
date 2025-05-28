@@ -50,6 +50,11 @@ Estimates the size of an object given user input (CSV or command-line arguments)
 - `test_np_sympy.py` (TODO): Check that the NumPy and SymPy implementations give equivalent results
   on a defined set of test cases.
 
+
+test ideas (TODO):
+- Verify that changing the camera yaw does not affect the estimated size.
+- quantify the error if we add lens distortion
+
 ---
 
 ## Current Limitations

@@ -137,19 +137,21 @@ class Camera:
     # Rotation matrix from camera to world coordinates
     @property
     def rotation_matrix(self):
-        """Rotation matrix from camera to world coordinates."""
+        """Rotation matrix from camera to world coordinates (yaw around Y, pitch around X)."""
         cy = np.cos(self._yaw_rad)
         sy = np.sin(self._yaw_rad)
         cp = np.cos(self._pitch_rad)
         sp = np.sin(self._pitch_rad)
 
-        # Yaw (around z), then pitch (around x)
-        R_yaw = np.array([[ cy, -sy, 0],
-                          [ sy,  cy, 0],
-                          [  0,   0, 1]])
-        R_pitch = np.array([[1,  0,   0],
-                            [0, cp, -sp],
-                            [0, sp,  cp]])
+        # Yaw around Y-axis
+        R_yaw = np.array([[ cy, 0, sy],
+                        [  0, 1,  0],
+                        [-sy, 0, cy]])
+
+        # Pitch around X-axis
+        R_pitch = np.array([[1,   0,    0],
+                            [0,  cp, -sp],
+                            [0,  sp,  cp]])
 
         return R_yaw @ R_pitch
 
@@ -226,6 +228,31 @@ class Camera:
         local_dir = self.get_local_ray_direction_from_pixel(pixel_x, pixel_y)
         world_dir = self.rotation_matrix @ local_dir
         return self.position, world_dir / np.linalg.norm(world_dir)
+
+    def get_camera_rays(self):
+        """Return (positions, directions) for all screen pixels in world space."""
+        w, h = self.resolution_px
+        x_ndc = np.linspace(-1, 1, w)
+        y_ndc = np.linspace(-1, 1, h)
+        screen_x, screen_y = np.meshgrid(x_ndc, y_ndc)
+
+        x = screen_x * np.tan(self._FOVx_rad / 2)
+        y = -screen_y * np.tan(self._FOVy_rad / 2)
+        z = -np.ones_like(x)
+
+        dirs_local = np.stack((x, y, z), axis=-1)  # (H, W, 3)
+        norms = np.linalg.norm(dirs_local, axis=2, keepdims=True)
+        dirs_local /= norms
+
+        # Rotate all directions to world frame
+        R = self.rotation_matrix
+        h, w = dirs_local.shape[:2]
+        dirs_flat = dirs_local.reshape(-1, 3).T
+        dirs_rotated = R @ dirs_flat
+        dirs_world = dirs_rotated.T.reshape(h, w, 3)
+
+        pos = np.broadcast_to(self.position, dirs_world.shape)
+        return pos, dirs_world
 
 
 
