@@ -43,44 +43,6 @@ MAX_DIST = 50.0  # max visible distance in meters
 camera = Camera((WIDTH, HEIGHT), 
                 position=[0.0, CAMERA_HEIGHT, 0.0])
 
-# def screen_to_normalized(x, y, width, height):
-#     """Convert screen pixel coords to normalized screen space [-1, 1]."""
-#     nx = (x / width) * 2 - 1
-#     ny = 1 - (y / height) * 2  # invert Y
-#     return nx, ny
-
-# def compute_ray_direction(norm_x, norm_y, fov_x_rad, fov_y_rad):
-#     x = norm_x * np.tan(fov_x_rad / 2)
-#     y = norm_y * np.tan(fov_y_rad / 2)
-#     z = -1.0
-#     ray = np.array([x, y, z])
-#     return ray / np.linalg.norm(ray)
-
-
-# def rotate_single_ray(ray, yaw, pitch):
-#     """Apply yaw then pitch to a direction vector."""
-#     yaw_rad = np.radians(yaw)
-#     pitch_rad = np.radians(pitch)
-
-#     # Yaw rotation around Y
-#     cos_y, sin_y = np.cos(yaw_rad), np.sin(yaw_rad)
-#     R_yaw = np.array([
-#         [cos_y, 0, sin_y],
-#         [0, 1, 0],
-#         [-sin_y, 0, cos_y]
-#     ])
-
-#     # Pitch rotation around X
-#     cos_p, sin_p = np.cos(pitch_rad), np.sin(pitch_rad)
-#     R_pitch = np.array([
-#         [1, 0, 0],
-#         [0, cos_p, -sin_p],
-#         [0, sin_p, cos_p]
-#     ])
-
-#     R = R_yaw @ R_pitch
-#     return R @ ray
-
 def ray_plane_intersection_y0(origin, direction):
     """Intersect ray from origin with horizontal ground plane y=0."""
     dy = direction[1]
@@ -105,47 +67,6 @@ def compute_plane_from_rays(ray1, ray2, camera_pos):
     d = -np.dot(normal, camera_pos)
     return {'normal': normal, 'offset': d}
 
-
-# def get_camera_rays(fov_x_rad, fov_y_rad, width, height):
-#     screen_x, screen_y = np.meshgrid(
-#         np.linspace(-1, 1, width),
-#         np.linspace(-1, 1, height)
-#     )
-#     x = screen_x * np.tan(fov_x_rad / 2)
-#     y = -screen_y * np.tan(fov_y_rad / 2)
-#     z = -np.ones_like(x)
-#     dirs = np.stack((x, y, z), axis=-1)
-#     norms = np.linalg.norm(dirs, axis=2, keepdims=True)
-#     return dirs / norms
-
-
-# def rotate_rays(dirs, yaw_rad, pitch_rad):
-#     """Apply yaw (Y) then pitch (X) rotation to camera rays."""
-#     # Convert to radians
-
-#     # Yaw rotation (around Y axis)
-#     cos_y, sin_y = np.cos(yaw_rad), np.sin(yaw_rad)
-#     R_yaw = np.array([
-#         [cos_y, 0, sin_y],
-#         [0, 1, 0],
-#         [-sin_y, 0, cos_y]
-#     ])
-
-#     # Pitch rotation (around X axis)
-#     cos_p, sin_p = np.cos(pitch_rad), np.sin(pitch_rad)
-#     R_pitch = np.array([
-#         [1, 0, 0],
-#         [0, cos_p, -sin_p],
-#         [0, sin_p, cos_p]
-#     ])
-
-#     R = R_yaw @ R_pitch  # Combined rotation
-
-#     h, w, _ = dirs.shape
-#     dirs_flat = dirs.reshape(-1, 3).T
-#     rotated = R @ dirs_flat
-#     return rotated.T.reshape(h, w, 3)
-
 def get_largest_diameters(rect_x, rect_y, rect_width, rect_height):
 
     screen_points, projected_ground_points = compute_global_positions(rect_x, rect_y, rect_width, rect_height)
@@ -164,9 +85,6 @@ def get_largest_diameters(rect_x, rect_y, rect_width, rect_height):
     # Compute rays for corners
     corner_rays = []
     for sx, sy in corners_2D:
-        # nx, ny = screen_to_normalized(sx, sy, WIDTH, HEIGHT)
-        # ray = compute_ray_direction(nx, ny, FOV_x, FOV_y)
-        # world_ray = rotate_single_ray(ray, yaw, pitch)
         _, world_ray_dir = camera.get_ray_from_pixel(sx, sy)
         corner_rays.append(world_ray_dir)
 
@@ -229,9 +147,6 @@ def compute_global_positions(rect_x, rect_y, rect_width, rect_height):
     ]
     projected_ground_points = []
     for sx, sy in screen_points:
-        # nx, ny = screen_to_normalized(sx, sy, WIDTH, HEIGHT)
-        # ray_dir = compute_ray_direction(nx, ny, FOV_x, FOV_y)
-        # world_dir = rotate_single_ray(ray_dir, yaw, pitch)
         world_ray_pos, world_ray_dir = camera.get_ray_from_pixel(sx, sy)
         hit = ray_plane_intersection_y0(world_ray_pos, world_ray_dir)
         if hit is not None:
@@ -271,11 +186,11 @@ def normalize_to_color(distances, max_distance):
     return np.stack([img]*3, axis=-1).astype(np.uint8)
 
 def print_values(screen_points, projected_ground_points, planes):
-    rect_top_left_2D_relative = (screen_points[0][0]/WIDTH, screen_points[0][1]/HEIGHT)
-    rect_top_right_2D_relative = (screen_points[1][0]/WIDTH, screen_points[1][1]/HEIGHT)
-    rect_bottom_left_relative = (screen_points[2][0]/WIDTH, screen_points[2][1]/HEIGHT)
-    rect_bottom_right_2D_relative = (screen_points[3][0]/WIDTH, screen_points[3][1]/HEIGHT)
-    rect_center_2D_relative = (screen_points[4][0]/WIDTH, screen_points[4][1]/HEIGHT)
+    rect_top_left_2D_relative = (screen_points[0][0]/camera.resolution_px[0], screen_points[0][1]/camera.resolution_px[1])
+    rect_top_right_2D_relative = (screen_points[1][0]/camera.resolution_px[0], screen_points[1][1]/camera.resolution_px[1])
+    rect_bottom_left_relative = (screen_points[2][0]/camera.resolution_px[0], screen_points[2][1]/camera.resolution_px[1])
+    rect_bottom_right_2D_relative = (screen_points[3][0]/camera.resolution_px[0], screen_points[3][1]/camera.resolution_px[1])
+    rect_center_2D_relative = (screen_points[4][0]/camera.resolution_px[0], screen_points[4][1]/camera.resolution_px[1])
 
     print(f'camera_pos={camera.position}')
     print(f'yaw={camera.yaw_deg:.2f}, pitch={camera.pitch_deg:.2f}')
@@ -298,17 +213,14 @@ def print_values(screen_points, projected_ground_points, planes):
     print(f"largest_x = {largest_x:.3f}, largest_y = {largest_y:.3f}")
 
     # Compute width and height in relative screen coords
-    box_w_rel = (screen_points[1][0] - screen_points[0][0]) / WIDTH
-    box_h_rel = (screen_points[2][1] - screen_points[0][1]) / HEIGHT
+    box_w_rel = (screen_points[1][0] - screen_points[0][0]) / camera.resolution_px[0]
+    box_h_rel = (screen_points[2][1] - screen_points[0][1]) / camera.resolution_px[1]
 
     # Final YOLO-like line (class_id hardcoded to 0)
     print(f'[0, {rect_center_2D_relative[0]:.6f}, {rect_center_2D_relative[1]:.6f}, {box_w_rel:.6f}, {box_h_rel:.6f}, {largest_x*100:.1f}, {largest_y*100:.1f}]')
 
 def main():
-    global WIDTH, HEIGHT
-
     # FOV = 39.4 # Approx vertical FOV we have for focal point of 4.6mm
-
 
     f_mm = 4.6
     sensor_w_mm = 5.6
@@ -322,7 +234,7 @@ def main():
     global largest_y
 
     pygame.init()
-    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    screen = pygame.display.set_mode((camera.resolution_px[0], camera.resolution_px[1]))#, pygame.DOUBLEBUF | pygame.HWSURFACE)
     pygame.display.set_caption("Ground Distance Camera View")
     pygame.event.set_grab(True)
     pygame.mouse.set_visible(False)
@@ -362,13 +274,17 @@ def main():
             # camera_pos[1] = max(0.1, camera_pos[1] - 0.05)
             camera.position[1] = max(0.1, camera.position[1] - 0.05)
         if keys[pygame.K_t]:
-            FOV_x = min(np.pi, FOV_x + 0.01)
+            # FOV_x = min(np.pi, FOV_x + 0.01)
+            camera.FOVx_rad = min(np.pi, camera.FOVx_rad + 0.01)
         if keys[pygame.K_g]:
-            FOV_x = max(0.1, FOV_x - 0.01)
+            # FOV_x = max(0.1, FOV_x - 0.01)
+            camera.FOVx_rad = max(0.1, camera.FOVx_rad - 0.01)
         if keys[pygame.K_y]:
-            FOV_y = min(np.pi, FOV_y + 0.01)
+            # FOV_y = min(np.pi, FOV_y + 0.01)
+            camera.FOVy_rad = min(np.pi, camera.FOVy_rad + 0.01)
         if keys[pygame.K_h]:
-            FOV_y = max(0.1, FOV_y - 0.01)
+            # FOV_y = max(0.1, FOV_y - 0.01)
+            camera.FOVy_rad = max(0.1, camera.FOVy_rad - 0.01)
         if keys[pygame.K_w]:
             rect_height = max(1, rect_height - 1)
         if keys[pygame.K_x]:
@@ -395,10 +311,10 @@ def main():
                 prediction[i, 2] = y_c
 
                 # Convert to pixel coordinates
-                rect_x = int(x_c * WIDTH)
-                rect_y = int(y_c * HEIGHT)
-                rect_width = int(w * WIDTH)
-                rect_height = int(h * HEIGHT)
+                rect_x = int(x_c * camera.resolution_px[0])
+                rect_y = int(y_c * camera.resolution_px[1])
+                rect_width = int(w * camera.resolution_px[0])
+                rect_height = int(h * camera.resolution_px[1])
 
                 # Estimate physical size in cm
                 largest_x, largest_y, _ = get_largest_diameters(rect_x, rect_y, rect_width, rect_height)
@@ -462,8 +378,8 @@ def main():
         distances = compute_distances(ray_positions, ray_dirs)
 
         # compute rectangle corners in 3D space
-        rect_x = (WIDTH // 2) + rect_pos[0]
-        rect_y = (HEIGHT // 2) + rect_pos[1]
+        rect_x = (camera.resolution_px[0] // 2) + rect_pos[0]
+        rect_y = (camera.resolution_px[1] // 2) + rect_pos[1]
 
         screen_points, projected_ground_points = compute_global_positions(rect_x, rect_y, rect_width, rect_height)
 
@@ -478,8 +394,8 @@ def main():
         # Display
         pygame.surfarray.blit_array(screen, color_img.swapaxes(0, 1))
         # Draw rectangle in the center of the screen
-        rect_x = (WIDTH - rect_width) // 2 + rect_pos[0]
-        rect_y = (HEIGHT - rect_height) // 2 + rect_pos[1]
+        rect_x = (camera.resolution_px[0] - rect_width) // 2 + rect_pos[0]
+        rect_y = (camera.resolution_px[1] - rect_height) // 2 + rect_pos[1]
         pygame.draw.rect(screen, (255, 0, 0), (rect_x, rect_y, rect_width, rect_height), 1)
         pygame.display.flip()
         
