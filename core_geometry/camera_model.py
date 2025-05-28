@@ -16,8 +16,8 @@ class Camera:
         self._sensor_size = sensor_size
         self._focal_length = focal_length
 
-        self._yaw = yaw_rad
-        self._pitch = pitch_rad
+        self._yaw_rad = yaw_rad
+        self._pitch_rad = pitch_rad
 
     def sensor_and_focal_have_been_set(self):
         """Check if sensor size and focal length are set."""
@@ -78,20 +78,33 @@ class Camera:
     
 
     @property
-    def yaw(self):
-        return self._yaw
-
-    @yaw.setter
-    def yaw(self, value):
-        self._yaw = value
+    def yaw_rad(self):
+        return self._yaw_rad
+    @yaw_rad.setter
+    def yaw_rad(self, value):
+        self._yaw_rad = value
 
     @property
-    def pitch(self):
-        return self._pitch
+    def pitch_rad(self):
+        return self._pitch_rad
+    @pitch_rad.setter
+    def pitch_rad(self, value):
+        self._pitch_rad = value
 
-    @pitch.setter
-    def pitch(self, value):
-        self._pitch = value
+    @property
+    def yaw_deg(self):
+        return np.degrees(self._yaw_rad)
+    @yaw_deg.setter
+    def yaw_deg(self, value):
+        self._yaw_rad = np.radians(value)
+
+    @property
+    def pitch_deg(self):
+        return np.degrees(self._pitch_rad)
+    @pitch_deg.setter
+    def pitch_deg(self, value):
+        self._pitch_rad = np.radians(value)
+
 
 
 
@@ -125,10 +138,10 @@ class Camera:
     @property
     def rotation_matrix(self):
         """Rotation matrix from camera to world coordinates."""
-        cy = np.cos(self._yaw)
-        sy = np.sin(self._yaw)
-        cp = np.cos(self._pitch)
-        sp = np.sin(self._pitch)
+        cy = np.cos(self._yaw_rad)
+        sy = np.sin(self._yaw_rad)
+        cp = np.cos(self._pitch_rad)
+        sp = np.sin(self._pitch_rad)
 
         # Yaw (around z), then pitch (around x)
         R_yaw = np.array([[ cy, -sy, 0],
