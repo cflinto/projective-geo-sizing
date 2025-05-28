@@ -57,6 +57,7 @@ Estimates the size of an object given user input (CSV or command-line arguments)
 - Assumes a flat ground plane at `y = 0`.
 - Uses a simplified pinhole camera model (no lens distortion).
 - Object size is estimated using the largest ellipse inscribed in the intersection planes defined
-  by the bounding box, centered at the ground intersection of the box's center ray.
+  by the bounding box, centered at the ground intersection of the box's center ray,
+  and with the axes aligned with the camera's horizontal plane.
   The accuracy of this method depends on the real-world context.
 - Camera roll is not yet supported, but could be implemented with minimal changes.

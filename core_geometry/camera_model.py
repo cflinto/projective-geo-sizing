@@ -1,55 +1,231 @@
 """Camera model computations for projective geometry."""
 import numpy as np
 
-def screen_to_normalized(x_px: float, y_px: float, image_width: int, image_height: int):
-    """
-    Convert screen pixel coordinates to normalized device coordinates (NDC) in range [-1,1].
-    (0,0) at top-left maps to (-1, 1), and (image_width, image_height) maps to (1, -1).
-    """
-    nx = (x_px / image_width) * 2.0 - 1.0
-    ny = 1.0 - (y_px / image_height) * 2.0  # invert Y axis
-    return nx, ny
+class Camera:
+    def __init__(self, resolution_px, FOVx_rad=None, FOVy_rad=None, 
+                    sensor_size=None, focal_length=None, position=None,
+                    yaw_rad=0.0, pitch_rad=0.0):
+        self.resolution_px = resolution_px
+        self.position = np.zeros(3) if position is None else np.array(position)
 
-def compute_ray_direction(norm_x: float, norm_y: float, fov_x_rad: float, fov_y_rad: float):
-    """
-    Compute a 3D ray direction in camera coordinates given normalized screen coords and FOV.
-    The ray is computed for a pinhole camera model with given horizontal and vertical field-of-view (in radians).
-    Returns a normalized 3D direction vector.
-    """
-    # Perspective projection model:
-    # norm_x, norm_y in [-1,1] correspond to the field-of-view extents.
-    # Compute ray direction components before normalization.
-    x = norm_x * np.tan(fov_x_rad / 2.0)
-    y = norm_y * np.tan(fov_y_rad / 2.0)
-    z = -1.0  # camera looks along negative Z axis
-    ray = np.array([x, y, z], dtype=float)
-    return ray / np.linalg.norm(ray)  # normalize the ray vector
+        # Internal FOV in radians
+        self._FOVx_rad = FOVx_rad
+        self._FOVy_rad = FOVy_rad
 
-def rotate_ray(ray: np.ndarray, yaw_deg: float, pitch_deg: float):
-    """
-    Rotate a direction vector by the camera's yaw and pitch angles (in degrees).
-    Yaw is rotation around the Y-axis (vertical axis), and pitch is rotation around the X-axis.
-    The rotation is applied in order: first yaw, then pitch.
-    Returns a new rotated direction vector (numpy array of shape (3,)).
-    """
-    # Convert angles to radians
-    yaw_rad = np.radians(yaw_deg)
-    pitch_rad = np.radians(pitch_deg)
-    # Rotation matrix for yaw (Y axis)
-    cos_y, sin_y = np.cos(yaw_rad), np.sin(yaw_rad)
-    R_yaw = np.array([
-        [cos_y, 0, sin_y],
-        [0,     1,    0],
-        [-sin_y, 0, cos_y]
-    ], dtype=float)
-    # Rotation matrix for pitch (X axis)
-    cos_p, sin_p = np.cos(pitch_rad), np.sin(pitch_rad)
-    R_pitch = np.array([
-        [1,    0,     0],
-        [0, cos_p, -sin_p],
-        [0, sin_p,  cos_p]
-    ], dtype=float)
-    # Combined rotation: first yaw, then pitch
-    R = R_yaw @ R_pitch
-    return R @ ray
+        # Intrinsic parameters (optional)
+        self._sensor_size = sensor_size
+        self._focal_length = focal_length
 
+        self._yaw = yaw_rad
+        self._pitch = pitch_rad
+
+    def sensor_and_focal_have_been_set(self):
+        """Check if sensor size and focal length are set."""
+        return self._sensor_size is not None and self._focal_length is not None
+
+    # -----------------------------
+    # Flexible setters/getters
+    # -----------------------------
+    @property
+    def FOVx_rad(self):
+        return self._FOVx_rad
+
+    @FOVx_rad.setter
+    def FOVx_rad(self, value):
+        self._FOVx_rad = value
+
+    @property
+    def FOVy_rad(self):
+        return self._FOVy_rad
+
+    @FOVy_rad.setter
+    def FOVy_rad(self, value):
+        self._FOVy_rad = value
+
+    @property
+    def FOVx_deg(self):
+        return np.degrees(self._FOVx_rad)
+
+    @FOVx_deg.setter
+    def FOVx_deg(self, value):
+        self._FOVx_rad = np.radians(value)
+
+    @property
+    def FOVy_deg(self):
+        return np.degrees(self._FOVy_rad)
+
+    @FOVy_deg.setter
+    def FOVy_deg(self, value):
+        self._FOVy_rad = np.radians(value)
+
+    # If use FOV, assume it's FOVx and update FOVy to match the aspect ratio
+    @property
+    def FOV_rad(self):
+        return self._FOVx_rad
+
+    @FOV_rad.setter
+    def FOV_rad(self, value):
+        self._FOVx_rad = value
+        self._FOVy_rad = value * self.resolution_px[1] / self.resolution_px[0]
+
+    @property
+    def FOV_deg(self):
+        return np.degrees(self.FOV_rad)
+
+    @FOV_deg.setter
+    def FOV_deg(self, value):
+        self.FOV_rad = np.radians(value)
+    
+
+    @property
+    def yaw(self):
+        return self._yaw
+
+    @yaw.setter
+    def yaw(self, value):
+        self._yaw = value
+
+    @property
+    def pitch(self):
+        return self._pitch
+
+    @pitch.setter
+    def pitch(self, value):
+        self._pitch = value
+
+
+
+    # -----------------------------
+    # Derived properties
+    # -----------------------------
+
+    # Principal point (optical center)
+    @property
+    def principal_point(self):
+        return self.resolution_px[0] / 2, self.resolution_px[1] / 2
+
+
+    # Focal lengths in pixels
+    @property
+    def fx(self):
+        return self.resolution_px[0] / (2 * np.tan(self._FOVx_rad / 2))
+    @property
+    def fy(self):
+        return self.resolution_px[1] / (2 * np.tan(self._FOVy_rad / 2))
+    
+    # Intrinsic matrix K
+    @property
+    def intrinsic_matrix(self):
+        cx, cy = self.principal_point
+        return np.array([[self.fx, 0,     cx],
+                        [0,     self.fy, cy],
+                        [0,     0,     1]])
+
+    # Rotation matrix from camera to world coordinates
+    @property
+    def rotation_matrix(self):
+        """Rotation matrix from camera to world coordinates."""
+        cy = np.cos(self._yaw)
+        sy = np.sin(self._yaw)
+        cp = np.cos(self._pitch)
+        sp = np.sin(self._pitch)
+
+        # Yaw (around z), then pitch (around x)
+        R_yaw = np.array([[ cy, -sy, 0],
+                          [ sy,  cy, 0],
+                          [  0,   0, 1]])
+        R_pitch = np.array([[1,  0,   0],
+                            [0, cp, -sp],
+                            [0, sp,  cp]])
+
+        return R_yaw @ R_pitch
+
+
+    # -----------------------------
+    # Intrinsics (read-only externally)
+    # -----------------------------
+    @property
+    def sensor_size(self):
+        if self._sensor_size is None:
+            raise ValueError("Sensor size not set.")
+        return self._sensor_size
+
+    @property
+    def focal_length(self):
+        if self._focal_length is None:
+            raise ValueError("Focal length not set.")
+        return self._focal_length
+
+    def set_focal_length_and_sensor(self, focal_length, sensor_size):
+        """Set focal length and sensor size, and update FOV accordingly."""
+        self._focal_length = focal_length
+        self._sensor_size = sensor_size
+
+        sensor_w, sensor_h = sensor_size
+        self._FOVx_rad = 2 * np.arctan(sensor_w / (2 * focal_length))
+        self._FOVy_rad = 2 * np.arctan(sensor_h / (2 * focal_length))
+
+    # # -----------------------------
+    # # Projection
+    # # -----------------------------
+    # def get_ray_direction(self, pixel_x, pixel_y):
+    #     """Return normalized direction vector from camera through pixel."""
+    #     if self._FOVx_rad is None or self._FOVy_rad is None:
+    #         raise ValueError("FOVx and FOVy must be set before computing rays.")
+        
+    #     assert 0 <= pixel_x < self.resolution_px[0], "pixel_x out of bounds"
+    #     assert 0 <= pixel_y < self.resolution_px[1], "pixel_y out of bounds"
+
+    #     x_n = (pixel_x + 0.5) / self.resolution_px[0] * 2 - 1
+    #     y_n = 1 - (pixel_y + 0.5) / self.resolution_px[1] * 2
+
+    #     x = x_n * np.tan(self._FOVx_rad / 2)
+    #     y = y_n * np.tan(self._FOVy_rad / 2)
+    #     z = -1.0
+    #     return np.array([x, y, z]) / np.linalg.norm([x, y, z])
+    
+    # def get_ray_direction_v2(self, pixel_x, pixel_y):
+    #     """Return normalized direction vector from camera through pixel."""
+    #     if self._FOVx_rad is None or self._FOVy_rad is None:
+    #         raise ValueError("FOVx and FOVy must be set before computing rays.")
+
+    #     cx, cy = self.principal_point
+    #     dx = (pixel_x - cx) / self.fx
+    #     dy = (cy - pixel_y) / self.fy  # y flipped for standard convention
+    #     dz = -1.0
+
+    #     return np.array([dx, dy, dz]) / np.linalg.norm([dx, dy, dz])
+        
+    def get_local_ray_direction_from_pixel(self, pixel_x, pixel_y):
+        """Return normalized direction vector from camera through pixel without rotation."""
+        if self._FOVx_rad is None or self._FOVy_rad is None:
+            raise ValueError("FOVx and FOVy must be set before computing rays.")
+
+        cx, cy = self.principal_point
+        dx = (pixel_x - cx) / self.fx
+        dy = (cy - pixel_y) / self.fy  # y flipped for standard convention
+        dz = -1.0
+        local_dir = np.array([dx, dy, dz])
+        return local_dir / np.linalg.norm(local_dir)
+        
+    def get_ray_from_pixel(self, pixel_x, pixel_y):
+        """Return ray origin and direction vector from camera through pixel."""
+        local_dir = self.get_local_ray_direction_from_pixel(pixel_x, pixel_y)
+        world_dir = self.rotation_matrix @ local_dir
+        return self.position, world_dir / np.linalg.norm(world_dir)
+
+
+
+# Example usage
+if __name__ == "__main__":
+    cam = Camera((1920, 1080))
+    cam.FOV_deg = 90
+    print("FOVx deg:", cam.FOVx_deg)
+    print("FOVy deg:", cam.FOVy_deg)
+    print("Ray center:", cam.get_ray_from_pixel(960, 540))
+    print("FOVx rad:", cam.FOVx_rad)
+    print("FOVy rad:", cam.FOVy_rad)
+
+    cam.set_focal_length_and_sensor(4.6, (5.6, 3.2))
+    print("FOVx deg (from optics):", cam.FOVx_deg)
+    print("Ray center:", cam.get_ray_from_pixel(960, 540))
