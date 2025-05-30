@@ -132,7 +132,7 @@ def main():
     camera.yaw_deg, camera.pitch_deg = 0.0, -25.5
     rect_width = 100
     rect_height = 80
-    rect_pos = [0,0]
+    rect_pos = [camera.resolution_px[0] // 2 - rect_width // 2, camera.resolution_px[1] // 2 - rect_height // 2]
 
     np.set_printoptions(precision=2, suppress=True)
 
@@ -196,8 +196,8 @@ def main():
                 prediction[i, 2] = y_c
 
                 # Convert to pixel coordinates
-                rect_x = int(x_c * camera.resolution_px[0])
-                rect_y = int(y_c * camera.resolution_px[1])
+                rect_x = int((x_c-w/2) * camera.resolution_px[0])
+                rect_y = int((y_c-h/2) * camera.resolution_px[1])
                 rect_width = int(w * camera.resolution_px[0])
                 rect_height = int(h * camera.resolution_px[1])
 
@@ -262,9 +262,7 @@ def main():
         # Compute ground intersection distances
         distances = compute_distances(ray_positions, ray_dirs)
 
-        # compute rectangle corners in 3D space
-        rect_x = (camera.resolution_px[0] // 2) + rect_pos[0]
-        rect_y = (camera.resolution_px[1] // 2) + rect_pos[1]
+        rect_x, rect_y = rect_pos
 
         screen_points, projected_ground_points = compute_global_positions(camera, rect_x, rect_y, rect_width, rect_height)
 
@@ -278,9 +276,6 @@ def main():
 
         # Display
         pygame.surfarray.blit_array(screen, color_img.swapaxes(0, 1))
-        # Draw rectangle in the center of the screen
-        rect_x = (camera.resolution_px[0] - rect_width) // 2 + rect_pos[0]
-        rect_y = (camera.resolution_px[1] - rect_height) // 2 + rect_pos[1]
         pygame.draw.rect(screen, (255, 0, 0), (rect_x, rect_y, rect_width, rect_height), 1)
         pygame.display.flip()
         

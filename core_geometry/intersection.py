@@ -111,11 +111,11 @@ def get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height):
 
 def compute_global_positions(camera, rect_x, rect_y, rect_width, rect_height):
 
-    rect_top_left_2D = (rect_x - rect_width // 2, rect_y - rect_height // 2)
-    rect_top_right_2D = (rect_x + rect_width // 2, rect_y - rect_height // 2)
-    rect_bottom_left_2D = (rect_x - rect_width // 2, rect_y + rect_height // 2)
-    rect_bottom_right_2D = (rect_x + rect_width // 2, rect_y + rect_height // 2)
-    rect_center_2D = (rect_x, rect_y)
+    rect_top_left_2D = (rect_x, rect_y)
+    rect_top_right_2D = (rect_x + rect_width, rect_y)
+    rect_bottom_left_2D = (rect_x, rect_y + rect_height)
+    rect_bottom_right_2D = (rect_x + rect_width, rect_y + rect_height)
+    rect_center_2D = (rect_x + rect_width / 2, rect_y + rect_height / 2)
 
     screen_points = [
         rect_top_left_2D,
