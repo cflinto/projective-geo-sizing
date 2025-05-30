@@ -5,32 +5,17 @@ from core_geometry.camera_model import Camera
 from core_geometry.intersection import get_projected_box_vertices, get_box_vertices_2D, get_largest_diameters, get_box_planes
 import pandas as pd
 
-# Données YOLO + vérités terrain
-YOLO_data = np.array([
-    [0, 0.246615, 0.406481, 0.033854, 0.014815, 28, 8],
-    [10, 0.805208, 0.323611, 0.271875, 0.093519, 230, 47],
-    [0, 0.633594, 0.173148, 0.025521, 0.012963, 28, 8],
-    [10, 0.316146, 0.532870, 0.381250, 0.143519, 230, 47],
-    [0, 0.557813, 0.467593, 0.040625, 0.020370, 28, 8],
-    [0, 0.736719, 0.236574, 0.025521, 0.017593, 28, 8],
-    [0, 0.648177, 0.411111, 0.036979, 0.020370, 28, 8],
-    [0, 0.659375, 0.376852, 0.034375, 0.016667, 28, 8],
-    [0, 0.915365, 0.392593, 0.040104, 0.024074, 32.5, 10],
-    [0, 0.738021, 0.188426, 0.026042, 0.015741, 32.5, 10],
-    [0, 0.631771, 0.121759, 0.023958, 0.013889, 33.5, 8.5],
-    [0, 0.583594, 0.223148, 0.020313, 0.012963, 20.5, 6],
-    [0, 0.079687, 0.250926, 0.020833, 0.011111, 21, 5.5],
-    [0, 0.383594, 0.647222, 0.040104, 0.022222, 22.5, 6],
-    [10, 0.477865, 0.054630, 0.143229, 0.050000, 230, 47],
-    [10, 0.785677, 0.093981, 0.157812, 0.056481, 230, 47],
-    [10, 0.888542, 0.072685, 0.139583, 0.049074, 230, 47],
-    [0, 0.781771, 0.035185, 0.015625, 0.009259, 33.5, 8.5],
-    [0, 0.493229, 0.021759, 0.015625, 0.010185, 30.5, 8.5],
-    [0, 0.456510, 0.027315, 0.018229, 0.010185, 30.5, 8.5],
-    [10, 0.310417, 0.634722, 0.426042, 0.163889, 230, 47],
-    [0, 0.577865, 0.464352, 0.040104, 0.023148, 28, 8], # Added by Clément
-])
+# Load CSV with column names
+df = pd.read_csv("data/yolo_groundtruth_data.csv")
 
+# Ensure required columns are present
+required_columns = ["class", "x_c", "y_c", "w", "h", "true_width_cm", "true_height_cm"]
+for col in required_columns:
+    if col not in df.columns:
+        raise ValueError(f"Missing required column: {col}")
+
+# Convert only the required columns to a NumPy array
+YOLO_data = df[required_columns].to_numpy(dtype=np.float32)
 
 
 # Window and camera settings
