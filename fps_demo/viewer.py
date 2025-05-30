@@ -2,7 +2,7 @@
 import pygame
 import numpy as np
 from core_geometry.camera_model import Camera
-from core_geometry.intersection import compute_global_positions, get_largest_diameters
+from core_geometry.intersection import get_projected_box_vertices, get_box_vertices_2D, get_largest_diameters
 import pandas as pd
 
 # Données YOLO + vérités terrain
@@ -70,36 +70,36 @@ def normalize_to_color(distances, max_distance):
     img = (1 - norm) * 255  # closer = brighter
     return np.stack([img]*3, axis=-1).astype(np.uint8)
 
-def print_values(screen_points, projected_ground_points, planes):
-    rect_top_left_2D_relative = (screen_points[0][0]/camera.resolution_px[0], screen_points[0][1]/camera.resolution_px[1])
-    rect_top_right_2D_relative = (screen_points[1][0]/camera.resolution_px[0], screen_points[1][1]/camera.resolution_px[1])
-    rect_bottom_left_relative = (screen_points[2][0]/camera.resolution_px[0], screen_points[2][1]/camera.resolution_px[1])
-    rect_bottom_right_2D_relative = (screen_points[3][0]/camera.resolution_px[0], screen_points[3][1]/camera.resolution_px[1])
-    rect_center_2D_relative = (screen_points[4][0]/camera.resolution_px[0], screen_points[4][1]/camera.resolution_px[1])
+def print_values(box_vertices_2D, projected_box_vertices, planes):
+    rect_top_left_2D_relative = (box_vertices_2D[0][0]/camera.resolution_px[0], box_vertices_2D[0][1]/camera.resolution_px[1])
+    rect_top_right_2D_relative = (box_vertices_2D[1][0]/camera.resolution_px[0], box_vertices_2D[1][1]/camera.resolution_px[1])
+    rect_bottom_left_relative = (box_vertices_2D[2][0]/camera.resolution_px[0], box_vertices_2D[2][1]/camera.resolution_px[1])
+    rect_bottom_right_2D_relative = (box_vertices_2D[3][0]/camera.resolution_px[0], box_vertices_2D[3][1]/camera.resolution_px[1])
+    rect_center_2D_relative = (box_vertices_2D[4][0]/camera.resolution_px[0], box_vertices_2D[4][1]/camera.resolution_px[1])
 
     print(f'camera_pos={camera.position}')
     print(f'yaw={camera.yaw_deg:.2f}, pitch={camera.pitch_deg:.2f}')
     print(f'FOV_x={camera.FOVx_deg:.2f}, FOV_y={camera.FOVy_deg:.2f}')
 
-    print(f'rect_top_left_2D={screen_points[0]} (relative={rect_top_left_2D_relative})')
-    print(f'rect_top_right_2D={screen_points[1]} (relative={rect_top_right_2D_relative})')
-    print(f'rect_bottom_left_2D={screen_points[2]} (relative={rect_bottom_left_relative})')
-    print(f'rect_bottom_right_2D={screen_points[3]} (relative={rect_bottom_right_2D_relative})')
-    print(f'rect_center_2D={screen_points[4]} (relative={rect_center_2D_relative})')
+    print(f'rect_top_left_2D={box_vertices_2D[0]} (relative={rect_top_left_2D_relative})')
+    print(f'rect_top_right_2D={box_vertices_2D[1]} (relative={rect_top_right_2D_relative})')
+    print(f'rect_bottom_left_2D={box_vertices_2D[2]} (relative={rect_bottom_left_relative})')
+    print(f'rect_bottom_right_2D={box_vertices_2D[3]} (relative={rect_bottom_right_2D_relative})')
+    print(f'rect_center_2D={box_vertices_2D[4]} (relative={rect_center_2D_relative})')
 
-    print(f'rect_top_left_3D={projected_ground_points[0]}')
-    print(f'rect_top_right_3D={projected_ground_points[1]}')
-    print(f'rect_bottom_left_3D={projected_ground_points[2]}')
-    print(f'rect_bottom_right_3D={projected_ground_points[3]}')
-    print(f'rect_center_3D={projected_ground_points[4]}')
+    print(f'rect_top_left_3D={projected_box_vertices[0]}')
+    print(f'rect_top_right_3D={projected_box_vertices[1]}')
+    print(f'rect_bottom_left_3D={projected_box_vertices[2]}')
+    print(f'rect_bottom_right_3D={projected_box_vertices[3]}')
+    print(f'rect_center_3D={projected_box_vertices[4]}')
 
     print(f'planes={planes}')
 
     print(f"largest_x = {largest_x:.3f}, largest_y = {largest_y:.3f}")
 
     # Compute width and height in relative screen coords
-    box_w_rel = (screen_points[1][0] - screen_points[0][0]) / camera.resolution_px[0]
-    box_h_rel = (screen_points[2][1] - screen_points[0][1]) / camera.resolution_px[1]
+    box_w_rel = (box_vertices_2D[1][0] - box_vertices_2D[0][0]) / camera.resolution_px[0]
+    box_h_rel = (box_vertices_2D[2][1] - box_vertices_2D[0][1]) / camera.resolution_px[1]
 
     # Final YOLO-like line (class_id hardcoded to 0)
     print(f'[0, {rect_center_2D_relative[0]:.6f}, {rect_center_2D_relative[1]:.6f}, {box_w_rel:.6f}, {box_h_rel:.6f}, {largest_x*100:.1f}, {largest_y*100:.1f}]')
@@ -256,12 +256,13 @@ def main():
         # Compute ground intersection distances
         distances = compute_distances(ray_positions, ray_dirs)
 
-        screen_points, projected_ground_points = compute_global_positions(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
+        box_vertices_2D = get_box_vertices_2D(rect_pos[0], rect_pos[1], rect_width, rect_height)
+        projected_box_vertices = get_projected_box_vertices(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
 
         largest_x, largest_y, planes = get_largest_diameters(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
 
         # Tinkering: print_values on each time step
-        print_values(screen_points, projected_ground_points, planes)
+        print_values(box_vertices_2D, projected_box_vertices, planes)
 
         # Convert to image
         color_img = normalize_to_color(distances, MAX_DIST)

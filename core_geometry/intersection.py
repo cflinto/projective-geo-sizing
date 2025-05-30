@@ -49,17 +49,18 @@ def compute_plane_from_rays(ray1, ray2, camera_pos):
 
 def get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height):
 
-    screen_points, projected_ground_points = compute_global_positions(camera, rect_x, rect_y, rect_width, rect_height)
+    box_vertices_2D = get_box_vertices_2D(rect_x, rect_y, rect_width, rect_height)
+    projected_box_vertices = get_projected_box_vertices(camera, rect_x, rect_y, rect_width, rect_height)
 
     # Compute planes from rays (no need to intersect ground anymore)
     corners_2D = [
-        screen_points[0],
-        screen_points[1],
-        screen_points[3],
-        screen_points[2]
+        box_vertices_2D[0],
+        box_vertices_2D[1],
+        box_vertices_2D[3],
+        box_vertices_2D[2]
     ]
 
-    rect_center_3D = projected_ground_points[4]  # Center point in 3D
+    rect_center_3D = projected_box_vertices[4]  # Center point in 3D
     assert rect_center_3D is not None
 
     # Compute rays for corners
@@ -110,17 +111,17 @@ def get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height):
 
     return largest_x, largest_y, planes
 
-def compute_global_positions(camera, rect_x, rect_y, rect_width, rect_height):
+def get_projected_box_vertices(camera, rect_x, rect_y, rect_width, rect_height):
 
     vertices_2D = get_box_vertices_2D(rect_x, rect_y, rect_width, rect_height)
 
-    projected_ground_points = []
+    vertices_3D = []
     for sx, sy in vertices_2D:
         world_ray_pos, world_ray_dir = camera.get_ray_from_pixel(sx, sy)
         hit = ray_plane_intersection_y0(world_ray_pos, world_ray_dir)
         if hit is not None:
-            projected_ground_points.append(hit)
+            vertices_3D.append(hit)
         else:
-            projected_ground_points.append(np.array([np.nan, np.nan, np.nan]))
+            vertices_3D.append(np.array([np.nan, np.nan, np.nan]))
 
-    return vertices_2D, projected_ground_points
+    return vertices_3D
