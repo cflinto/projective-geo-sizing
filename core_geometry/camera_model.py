@@ -106,8 +106,6 @@ class Camera:
         self._pitch_rad = np.radians(value)
 
 
-
-
     # -----------------------------
     # Derived properties
     # -----------------------------
@@ -179,37 +177,6 @@ class Camera:
         sensor_w, sensor_h = sensor_size
         self._FOVx_rad = 2 * np.arctan(sensor_w / (2 * focal_length))
         self._FOVy_rad = 2 * np.arctan(sensor_h / (2 * focal_length))
-
-    # # -----------------------------
-    # # Projection
-    # # -----------------------------
-    # def get_ray_direction(self, pixel_x, pixel_y):
-    #     """Return normalized direction vector from camera through pixel."""
-    #     if self._FOVx_rad is None or self._FOVy_rad is None:
-    #         raise ValueError("FOVx and FOVy must be set before computing rays.")
-        
-    #     assert 0 <= pixel_x < self.resolution_px[0], "pixel_x out of bounds"
-    #     assert 0 <= pixel_y < self.resolution_px[1], "pixel_y out of bounds"
-
-    #     x_n = (pixel_x + 0.5) / self.resolution_px[0] * 2 - 1
-    #     y_n = 1 - (pixel_y + 0.5) / self.resolution_px[1] * 2
-
-    #     x = x_n * np.tan(self._FOVx_rad / 2)
-    #     y = y_n * np.tan(self._FOVy_rad / 2)
-    #     z = -1.0
-    #     return np.array([x, y, z]) / np.linalg.norm([x, y, z])
-    
-    # def get_ray_direction_v2(self, pixel_x, pixel_y):
-    #     """Return normalized direction vector from camera through pixel."""
-    #     if self._FOVx_rad is None or self._FOVy_rad is None:
-    #         raise ValueError("FOVx and FOVy must be set before computing rays.")
-
-    #     cx, cy = self.principal_point
-    #     dx = (pixel_x - cx) / self.fx
-    #     dy = (cy - pixel_y) / self.fy  # y flipped for standard convention
-    #     dz = -1.0
-
-    #     return np.array([dx, dy, dz]) / np.linalg.norm([dx, dy, dz])
         
     def get_local_ray_direction_from_pixel(self, pixel_x, pixel_y):
         """Return normalized direction vector from camera through pixel without rotation."""
@@ -223,7 +190,7 @@ class Camera:
         local_dir = np.array([dx, dy, dz])
         return local_dir / np.linalg.norm(local_dir)
         
-    def get_ray_from_pixel(self, pixel_x, pixel_y):
+    def get_world_ray(self, pixel_x, pixel_y):
         """Return ray origin and direction vector from camera through pixel."""
         local_dir = self.get_local_ray_direction_from_pixel(pixel_x, pixel_y)
         world_dir = self.rotation_matrix @ local_dir
@@ -262,10 +229,10 @@ if __name__ == "__main__":
     cam.FOV_deg = 90
     print("FOVx deg:", cam.FOVx_deg)
     print("FOVy deg:", cam.FOVy_deg)
-    print("Ray center:", cam.get_ray_from_pixel(960, 540))
+    print("Ray center:", cam.get_world_ray(960, 540))
     print("FOVx rad:", cam.FOVx_rad)
     print("FOVy rad:", cam.FOVy_rad)
 
     cam.set_focal_length_and_sensor(4.6, (5.6, 3.2))
     print("FOVx deg (from optics):", cam.FOVx_deg)
-    print("Ray center:", cam.get_ray_from_pixel(960, 540))
+    print("Ray center:", cam.get_world_ray(960, 540))

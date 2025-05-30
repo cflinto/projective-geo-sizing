@@ -110,8 +110,6 @@ def main():
     f_mm = 4.6
     sensor_w_mm = 5.6
     sensor_h_mm = 3.2
-    # FOV_x = 2 * np.arctan(sensor_w_mm / (2 * f_mm))
-    # FOV_y = 2 * np.arctan(sensor_h_mm / (2 * f_mm))
 
     camera.set_focal_length_and_sensor(f_mm/1000, (sensor_w_mm/1000, sensor_h_mm/1000))
 
@@ -261,9 +259,10 @@ def main():
 
         largest_x, largest_y = get_largest_diameters(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
 
-        planes = get_box_planes(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
+        print(f'Estimated size: {largest_x:.3f} m x {largest_y:.3f} m')
 
-        # Tinkering: print_values on each time step
+        # # Tinkering: print_values on each time step
+        # planes = get_box_planes(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
         # print_values(box_vertices_2D, projected_box_vertices, planes)
 
         # Convert to image
