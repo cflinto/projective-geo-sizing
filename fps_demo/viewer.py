@@ -153,22 +153,16 @@ def main():
         keys = pygame.key.get_pressed()
 
         if keys[pygame.K_r]:
-            # camera_pos[1] += 0.05
             camera.position[1] += 0.05
         if keys[pygame.K_f]:
-            # camera_pos[1] = max(0.1, camera_pos[1] - 0.05)
             camera.position[1] = max(0.1, camera.position[1] - 0.05)
         if keys[pygame.K_t]:
-            # FOV_x = min(np.pi, FOV_x + 0.01)
             camera.FOVx_rad = min(np.pi, camera.FOVx_rad + 0.01)
         if keys[pygame.K_g]:
-            # FOV_x = max(0.1, FOV_x - 0.01)
             camera.FOVx_rad = max(0.1, camera.FOVx_rad - 0.01)
         if keys[pygame.K_y]:
-            # FOV_y = min(np.pi, FOV_y + 0.01)
             camera.FOVy_rad = min(np.pi, camera.FOVy_rad + 0.01)
         if keys[pygame.K_h]:
-            # FOV_y = max(0.1, FOV_y - 0.01)
             camera.FOVy_rad = max(0.1, camera.FOVy_rad - 0.01)
         if keys[pygame.K_w]:
             rect_height = max(1, rect_height - 1)

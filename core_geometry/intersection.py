@@ -1,6 +1,7 @@
 """Geometric intersection calculations (ray-plane intersections, plane definitions)."""
 import numpy as np
 from core_geometry.plane import Plane
+from core_geometry.utils import get_box_vertices_2D
 
 def ray_plane_intersection(origin, direction, plane: Plane):
     """
@@ -111,32 +112,15 @@ def get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height):
 
 def compute_global_positions(camera, rect_x, rect_y, rect_width, rect_height):
 
-    rect_top_left_2D = (rect_x, rect_y)
-    rect_top_right_2D = (rect_x + rect_width, rect_y)
-    rect_bottom_left_2D = (rect_x, rect_y + rect_height)
-    rect_bottom_right_2D = (rect_x + rect_width, rect_y + rect_height)
-    rect_center_2D = (rect_x + rect_width / 2, rect_y + rect_height / 2)
+    vertices_2D = get_box_vertices_2D(rect_x, rect_y, rect_width, rect_height)
 
-    screen_points = [
-        rect_top_left_2D,
-        rect_top_right_2D,
-        rect_bottom_left_2D,
-        rect_bottom_right_2D,
-        rect_center_2D
-    ]
     projected_ground_points = []
-    for sx, sy in screen_points:
+    for sx, sy in vertices_2D:
         world_ray_pos, world_ray_dir = camera.get_ray_from_pixel(sx, sy)
         hit = ray_plane_intersection_y0(world_ray_pos, world_ray_dir)
         if hit is not None:
             projected_ground_points.append(hit)
         else:
             projected_ground_points.append(np.array([np.nan, np.nan, np.nan]))
-    
-    # rect_top_left_3D = projected_ground_points[0]
-    # rect_top_right_3D = projected_ground_points[1]
-    # rect_bottom_left_3D = projected_ground_points[2]
-    # rect_bottom_right_3D = projected_ground_points[3]
-    # rect_center_3D = projected_ground_points[4]
 
-    return screen_points, projected_ground_points
+    return vertices_2D, projected_ground_points
