@@ -2,7 +2,7 @@
 import pygame
 import numpy as np
 from core_geometry.camera_model import Camera
-from core_geometry.intersection import get_projected_box_vertices, get_box_vertices_2D, get_largest_diameters
+from core_geometry.intersection import get_projected_box_vertices, get_box_vertices_2D, get_largest_diameters, get_box_planes
 import pandas as pd
 
 # Données YOLO + vérités terrain
@@ -196,7 +196,7 @@ def main():
                 rect_height_estimation = int(h * camera.resolution_px[1])
 
                 # Estimate physical size in cm
-                largest_x, largest_y, _ = get_largest_diameters(camera, rect_x_estimation, rect_y_estimation, rect_width_estimation, rect_height_estimation)
+                largest_x, largest_y = get_largest_diameters(camera, rect_x_estimation, rect_y_estimation, rect_width_estimation, rect_height_estimation)
                 width_cm = largest_x * 100
                 height_cm = largest_y * 100
 
@@ -259,10 +259,12 @@ def main():
         box_vertices_2D = get_box_vertices_2D(rect_pos[0], rect_pos[1], rect_width, rect_height)
         projected_box_vertices = get_projected_box_vertices(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
 
-        largest_x, largest_y, planes = get_largest_diameters(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
+        largest_x, largest_y = get_largest_diameters(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
+
+        planes = get_box_planes(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
 
         # Tinkering: print_values on each time step
-        print_values(box_vertices_2D, projected_box_vertices, planes)
+        # print_values(box_vertices_2D, projected_box_vertices, planes)
 
         # Convert to image
         color_img = normalize_to_color(distances, MAX_DIST)

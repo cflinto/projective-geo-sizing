@@ -57,70 +57,6 @@ def get_plane_from_rays(ray_dir_1, ray_dir_2, camera_pos):
     normal = normal / norm_len
     return Plane(normal=normal, offset=-np.dot(normal, camera_pos))
 
-def get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height):
-
-    box_vertices_2D = get_box_vertices_2D(rect_x, rect_y, rect_width, rect_height)
-    projected_box_vertices = get_projected_box_vertices(camera, rect_x, rect_y, rect_width, rect_height)
-
-    # Compute planes from rays (no need to intersect ground anymore)
-    corners_2D = [
-        box_vertices_2D[0],
-        box_vertices_2D[1],
-        box_vertices_2D[3],
-        box_vertices_2D[2]
-    ]
-
-    rect_center_3D = projected_box_vertices[4]  # Center point in 3D
-    assert rect_center_3D is not None
-
-    # Compute rays for corners
-    corner_rays = []
-    for sx, sy in corners_2D:
-        _, world_ray_dir = camera.get_ray_from_pixel(sx, sy)
-        corner_rays.append(world_ray_dir)
-
-    # Plane edges: each from two rays (one per rectangle edge)
-    planes = []
-    plane_labels = ['top', 'right', 'bottom', 'left']
-    ray_pairs = [
-        (corner_rays[0], corner_rays[1]),
-        (corner_rays[1], corner_rays[2]),
-        (corner_rays[2], corner_rays[3]),
-        (corner_rays[3], corner_rays[0])
-    ]
-
-    for (ray1, ray2), label in zip(ray_pairs, plane_labels):
-        plane = get_plane_from_rays(ray1, ray2, camera.position)
-        assert plane is not None
-        planes.append((label, plane))
-
-    # Compute largest fitting sphere diameters
-    plane_distances = {}
-
-    print(f'planes: {planes}')
-
-    for label, plane in planes:
-        if rect_center_3D is not None and not np.isnan(rect_center_3D).any():
-            dist = plane.signed_distance_to(rect_center_3D)
-            plane_distances[label] = max(0.0, dist)  # clamp to 0 if negative (outside)
-            print(f'Plane {label} distance: set to {plane_distances[label]:.2f} (dist={dist:.2f})')
-        else:
-            plane_distances[label] = 0.0  # fallback if no center
-
-    print(f'Plane distances: {plane_distances}')
-
-    # Extract diameters
-    largest_x = 2 * min(plane_distances.get('left', 0.0), plane_distances.get('right', 0.0))
-    largest_y = 2 * min(plane_distances.get('top', 0.0), plane_distances.get('bottom', 0.0))
-
-    # Interesting, as it shows that left and right are not always the same, and top/bottom can also differ:
-    print(f'left: {plane_distances.get("left", 0.0):.2f}')
-    print(f'right: {plane_distances.get("right", 0.0):.2f}')
-    print(f'top: {plane_distances.get("top", 0.0):.2f}')
-    print(f'bottom: {plane_distances.get("bottom", 0.0):.2f}')
-
-    return largest_x, largest_y, planes
-
 def get_projected_box_vertices(camera, rect_x, rect_y, rect_width, rect_height):
 
     vertices_2D = get_box_vertices_2D(rect_x, rect_y, rect_width, rect_height)
@@ -135,3 +71,82 @@ def get_projected_box_vertices(camera, rect_x, rect_y, rect_width, rect_height):
             vertices_3D.append(np.array([np.nan, np.nan, np.nan]))
 
     return vertices_3D
+
+# Get the 4 planes formed by the box edges and the camera position.
+def get_box_planes(camera, rect_x, rect_y, rect_width, rect_height):
+    box_vertices_2D = get_box_vertices_2D(rect_x, rect_y, rect_width, rect_height)
+
+    corners_2D = [box_vertices_2D[0], box_vertices_2D[1], box_vertices_2D[3], box_vertices_2D[2]]
+
+    # Get the rays directions
+    corner_rays = []
+    for sx, sy in corners_2D:
+        _, world_ray_dir = camera.get_ray_from_pixel(sx, sy)
+        corner_rays.append(world_ray_dir)
+
+    # Get the ray pairs forming the box edges
+    ray_pairs = [
+        (corner_rays[0], corner_rays[1]),  # top
+        (corner_rays[1], corner_rays[2]),  # right
+        (corner_rays[2], corner_rays[3]),  # bottom
+        (corner_rays[3], corner_rays[0])   # left
+    ]
+
+    # Get the planes from the ray pairs (edges)
+    planes = []
+    for ray1, ray2 in ray_pairs:
+        plane = get_plane_from_rays(ray1, ray2, camera.position)
+        if plane is not None:
+            planes.append(plane)
+
+    return planes
+
+# Get the distance from a point and each plane.
+def get_point_distances_to_planes(point, planes):
+    """
+    Get signed distances from a point to each plane.
+
+    Parameters:
+    - point (np.ndarray): 3D point to measure distances from
+    - planes (list of Plane): List of Plane objects
+
+    Returns:
+    - dict: Distances keyed by plane index
+    """
+    distances = {}
+    for i, plane in enumerate(planes):
+        distances[i] = abs(plane.signed_distance_to(point))
+    return distances
+
+def get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height):
+    """
+    Compute the largest fitting ellipse diameters for a rectangle in camera view.
+
+    Parameters:
+    - camera: Camera object with position and ray computation methods
+    - rect_x, rect_y: Top-left corner of the rectangle in pixel coordinates
+    - rect_width, rect_height: Width and height of the rectangle in pixels
+
+    Returns:
+    - tuple: (largest_x_diameter, largest_y_diameter)
+    """
+    planes = get_box_planes(camera, rect_x, rect_y, rect_width, rect_height)
+
+    # Get center point in 3D
+    center_projected_3D = get_projected_box_vertices(camera, rect_x, rect_y, rect_width, rect_height)[4]
+    
+    # Get distances from center to each plane
+    distances = get_point_distances_to_planes(center_projected_3D, planes)
+
+    # Extract diameters
+    largest_x = 2 * min(distances.get(1, 0), distances.get(3, 0))  # right/left
+    largest_y = 2 * min(distances.get(0, 0), distances.get(2, 0))  # top/bottom
+
+    # Interesting, as it shows that left and right are not always the same, and top/bottom can also differ:
+    print(f'left: {distances.get(3, 0):.2f}')
+    print(f'right: {distances.get(1, 0):.2f}')
+    print(f'top: {distances.get(0, 0):.2f}')
+    print(f'bottom: {distances.get(2, 0):.2f}')
+
+    
+    return largest_x, largest_y
