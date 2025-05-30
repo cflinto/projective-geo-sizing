@@ -139,8 +139,11 @@ def get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height):
     distances = get_point_distances_to_planes(center_projected_3D, planes)
 
     # Extract diameters
-    largest_x = 2 * min(distances.get(1, 0), distances.get(3, 0))  # right/left
-    largest_y = 2 * min(distances.get(0, 0), distances.get(2, 0))  # top/bottom
+    # largest_x = 2 * min(distances.get(1, 0), distances.get(3, 0))  # right/left
+    # largest_y = 2 * min(distances.get(0, 0), distances.get(2, 0))  # top/bottom
+    # V2: take the sum
+    largest_x = distances.get(1, 0) + distances.get(3, 0) # right/left
+    largest_y = distances.get(0, 0) + distances.get(2, 0) # top/bottom
 
     # Interesting, as it shows that left and right are not always the same, and top/bottom can also differ:
     print(f'left: {distances.get(3, 0):.2f}')
