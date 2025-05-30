@@ -172,6 +172,10 @@ def main():
                 prediction[i, 1] = x_c
                 prediction[i, 2] = y_c
 
+                if class_id != 0:
+                    print(f"Skipping class {class_id} at line {i}")
+                    continue
+
                 # Convert to pixel coordinates
                 rect_x_estimation = int((x_c-w/2) * camera.resolution_px[0])
                 rect_y_estimation = int((y_c-h/2) * camera.resolution_px[1])
