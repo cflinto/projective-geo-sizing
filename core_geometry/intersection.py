@@ -1,15 +1,36 @@
 """Geometric intersection calculations (ray-plane intersections, plane definitions)."""
 import numpy as np
+from core_geometry.plane import Plane
 
-def ray_plane_intersection_y0(origin, direction):
-    """Intersect ray from origin with horizontal ground plane y=0."""
-    dy = direction[1]
-    if dy >= 0:
-        return None  # Looking up or parallel
-    t = -origin[1] / dy
+def ray_plane_intersection(origin, direction, plane: Plane):
+    """
+    Intersect a ray with a given Plane.
+
+    Parameters:
+    - origin (np.ndarray): Ray origin point
+    - direction (np.ndarray): Ray direction vector (not necessarily normalized)
+    - plane (Plane): Plane object
+
+    Returns:
+    - np.ndarray or None: Intersection point, or None if no valid intersection
+    """
+    denom = np.dot(plane.normal, direction)
+    if np.isclose(denom, 0) or denom >= 0:
+        return None  # Ray is parallel or pointing away from the plane
+
+    t = -(np.dot(plane.normal, origin) + plane.offset) / denom
     if t < 0:
+        # Intersection is behind the ray origin
         return None
     return origin + t * direction
+
+def ray_plane_intersection_y0(origin, direction):
+    """
+    Special-case intersection with horizontal plane y=0.
+    Returns None if the ray is not pointing downward.
+    """
+    ground_plane = Plane(normal=[0, 1, 0], point=[0, 0, 0])
+    return ray_plane_intersection(origin, direction, ground_plane)
 
 def compute_plane_from_rays(ray1, ray2, camera_pos):
     """Compute a plane passing through camera and two ray directions."""
