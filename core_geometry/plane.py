@@ -2,11 +2,10 @@
 import numpy as np
 
 class Plane:
-    def __init__(self, normal, point):
+    def __init__(self, normal, offset):
         """Create a plane from a normal vector and a point on the plane."""
         self.normal = self._normalize(np.array(normal))
-        self.point = np.array(point)
-        self.offset = -np.dot(self.normal, self.point)
+        self.offset = offset
 
     @classmethod
     def from_points(cls, p1, p2, p3):

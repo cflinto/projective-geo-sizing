@@ -30,22 +30,32 @@ def ray_plane_intersection_y0(origin, direction):
     Special-case intersection with horizontal plane y=0.
     Returns None if the ray is not pointing downward.
     """
-    ground_plane = Plane(normal=[0, 1, 0], point=[0, 0, 0])
+    ground_plane = Plane(normal=[0, 1, 0], offset=0.0)  # Plane at y=0
     return ray_plane_intersection(origin, direction, ground_plane)
 
-def compute_plane_from_rays(ray1, ray2, camera_pos):
-    """Compute a plane passing through camera and two ray directions."""
-    # Create two vectors from camera into space
-    v1 = ray1 / np.linalg.norm(ray1)
-    v2 = ray2 / np.linalg.norm(ray2)
+def get_plane_from_rays(ray_dir_1, ray_dir_2, camera_pos):
+    """
+    Get the plane defined by two rays originating from the camera position.
+
+    Parameters:
+    - ray1, ray2 (np.ndarray): Ray direction vectors
+    - camera_pos (np.ndarray): Origin point (camera position)
+
+    Returns:
+    - Plane or None: Plane object, or None if rays are colinear
+    """
+    # Normalize the ray directions
+    v1 = ray_dir_1 / np.linalg.norm(ray_dir_1)
+    v2 = ray_dir_2 / np.linalg.norm(ray_dir_2)
+
+    # Compute normal from cross product
     normal = np.cross(v1, v2)
     norm_len = np.linalg.norm(normal)
     if norm_len == 0:
-        return None
+        return None  # Rays are colinear, no valid plane
+
     normal = normal / norm_len
-    # Use camera_pos as point on plane
-    d = -np.dot(normal, camera_pos)
-    return {'normal': normal, 'offset': d}
+    return Plane(normal=normal, offset=-np.dot(normal, camera_pos))
 
 def get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height):
 
@@ -80,7 +90,7 @@ def get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height):
     ]
 
     for (ray1, ray2), label in zip(ray_pairs, plane_labels):
-        plane = compute_plane_from_rays(ray1, ray2, camera.position)
+        plane = get_plane_from_rays(ray1, ray2, camera.position)
         assert plane is not None
         planes.append((label, plane))
 
@@ -91,7 +101,7 @@ def get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height):
 
     for label, plane in planes:
         if rect_center_3D is not None and not np.isnan(rect_center_3D).any():
-            dist = np.dot(plane['normal'], rect_center_3D) + plane['offset']
+            dist = plane.signed_distance_to(rect_center_3D)
             plane_distances[label] = max(0.0, dist)  # clamp to 0 if negative (outside)
             print(f'Plane {label} distance: set to {plane_distances[label]:.2f} (dist={dist:.2f})')
         else:
