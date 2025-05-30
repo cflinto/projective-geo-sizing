@@ -196,13 +196,13 @@ def main():
                 prediction[i, 2] = y_c
 
                 # Convert to pixel coordinates
-                rect_x = int((x_c-w/2) * camera.resolution_px[0])
-                rect_y = int((y_c-h/2) * camera.resolution_px[1])
-                rect_width = int(w * camera.resolution_px[0])
-                rect_height = int(h * camera.resolution_px[1])
+                rect_x_estimation = int((x_c-w/2) * camera.resolution_px[0])
+                rect_y_estimation = int((y_c-h/2) * camera.resolution_px[1])
+                rect_width_estimation = int(w * camera.resolution_px[0])
+                rect_height_estimation = int(h * camera.resolution_px[1])
 
                 # Estimate physical size in cm
-                largest_x, largest_y, _ = get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height)
+                largest_x, largest_y, _ = get_largest_diameters(camera, rect_x_estimation, rect_y_estimation, rect_width_estimation, rect_height_estimation)
                 width_cm = largest_x * 100
                 height_cm = largest_y * 100
 
@@ -262,11 +262,9 @@ def main():
         # Compute ground intersection distances
         distances = compute_distances(ray_positions, ray_dirs)
 
-        rect_x, rect_y = rect_pos
+        screen_points, projected_ground_points = compute_global_positions(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
 
-        screen_points, projected_ground_points = compute_global_positions(camera, rect_x, rect_y, rect_width, rect_height)
-
-        largest_x, largest_y, planes = get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height)
+        largest_x, largest_y, planes = get_largest_diameters(camera, rect_pos[0], rect_pos[1], rect_width, rect_height)
 
         # Tinkering: print_values on each time step
         print_values(screen_points, projected_ground_points, planes)
@@ -276,7 +274,7 @@ def main():
 
         # Display
         pygame.surfarray.blit_array(screen, color_img.swapaxes(0, 1))
-        pygame.draw.rect(screen, (255, 0, 0), (rect_x, rect_y, rect_width, rect_height), 1)
+        pygame.draw.rect(screen, (255, 0, 0), (rect_pos[0], rect_pos[1], rect_width, rect_height), 1)
         pygame.display.flip()
         
 
