@@ -5,7 +5,8 @@ camera perspective using ray-plane intersections and camera modeling. It feature
 
 - Utility functions for estimating real-world dimensions from screen-space coordinates
 - A visual proof of concept for intuitive understanding
-- Symbolic and numerical tests for correctness
+- A command-line interface for estimating object sizes from user input
+- Unit tests to verify the implementation
 
 ---
 
@@ -30,29 +31,46 @@ python -m fps_demo.viewer
 
 ---
 
-### `cli/estimate.py` (TODO)
+### `cli/estimate.py`
 
-Run with:
+Example usage:
 
 ```bash
-python -m cli.estimate
+python -m cli.estimate --image-width 768 --image-height 432 --bbox-x 300 --bbox-y 100 --bbox-width 150 --bbox-height 100 --focal-length-mm 4.6 --sensor-width-mm 5.6 --sensor-height-mm 3.2 --camera-height 2.12 --yaw 0.0 --pitch -25.5
 ```
 
-Estimates the size of an object given user input (CSV or command-line arguments).
+Result:
+```
+Estimated physical size of object:
+Width  = 1.493 m
+Height = 1.009 m
+
+Assumptions:
+- Camera position: [0.   2.12 0.  ]
+- Yaw: 0.00 deg, Pitch: -25.50 deg
+- Resolution: 768 x 432
+- Focal length: 4.6 mm
+- Sensor size: 5.6 mm x 3.2 mm
+- Box coordinates: (300.0, 100.0), Width: 150.0, Height: 100.0
+- Box spanning from (300.0, 100.0) to (450.0, 200.0)
+- Camera FOV: 60.0 deg horizontal, 33.75 deg vertical
+```
+
+Estimates the size of an object given user input (command-line arguments).
 
 ---
 
 ## Tests
 
-- `test_fps.py`: Manual visual test to verify whether the results make intuitive sense.
-- `test_sympy.py` (TODO): Verify that our specific projection method is symbolically equivalent
-  to the general one under the same constraints.
-- `test_np_sympy.py` (TODO): Check that the NumPy and SymPy implementations give equivalent results
-  on a defined set of test cases.
+- `fps_demo/viewer.py`: Manual visual test to verify whether the results make intuitive sense.
+- `tests/test_plane.py`: Verify the Plane class.
+- `tests/test_camera.py`: Verify the Camera class.
+- `tests/test_intersection.py`: Verify the intersection logic.
+- `tests/test_largest_diameters.py`: Verify the largest diameters computations.
+- `tests/test_against_YOLO.py`: Compare the estimated sizes against the data/yolo_groundtruth_data.csv dataset and verify the results do not diverge too much.
 
 
 test ideas (TODO):
-- Verify that changing the camera yaw does not affect the estimated size.
 - quantify the error if we add lens distortion
 
 ---
@@ -61,8 +79,11 @@ test ideas (TODO):
 
 - Assumes a flat ground plane at `y = 0`.
 - Uses a simplified pinhole camera model (no lens distortion).
-- Object size is estimated using the largest ellipse inscribed in the intersection planes defined
-  by the bounding box, centered at the ground intersection of the box's center ray,
-  and with the axes aligned with the camera's horizontal plane.
+- The object size is estimated by adding the distance between the intersection of
+  the box's center ray with the ground plane and each 4 plane defined by the bounding box corners
+  and the camera's parameters.
+  The estimated width is the sum of the left plane-intersection and intersection-right plane distances.
+  The estimated height is the sum of the top plane-intersection and intersection-bottom plane distances.
   The accuracy of this method depends on the real-world context.
+  In the case of a floating object, it makes sense to assume the center of the object is at the ground level.
 - Camera roll is not yet supported, but could be implemented with minimal changes.
