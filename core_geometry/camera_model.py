@@ -110,10 +110,9 @@ class Camera:
     # Derived properties
     # -----------------------------
 
-    # Principal point (optical center)
     @property
     def principal_point(self):
-        return self.resolution_px[0] / 2, self.resolution_px[1] / 2
+        return (self.resolution_px[0] - 1) / 2, (self.resolution_px[1] - 1) / 2
 
 
     # Focal lengths in pixels
