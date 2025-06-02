@@ -138,7 +138,7 @@ def get_largest_diameters(camera, rect_x, rect_y, rect_width, rect_height):
     largest_x = distances['right'] + distances['left']
     largest_y = distances['top'] + distances['bottom']
 
-    # left=right and top=bottom if the rectangle is at the center of the camera view, different otherwise
-    print(f'left: {distances["left"]:.3f}, right: {distances["right"]:.3f}, top: {distances["top"]:.3f}, bottom: {distances["bottom"]:.3f}')
+    # # left=right and top=bottom if the rectangle is at the center of the camera view, different otherwise
+    # print(f'left: {distances["left"]:.3f}, right: {distances["right"]:.3f}, top: {distances["top"]:.3f}, bottom: {distances["bottom"]:.3f}')
     
     return largest_x, largest_y
