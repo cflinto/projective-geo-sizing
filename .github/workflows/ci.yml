@@ -22,12 +22,16 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install numpy pygame pandas  # Add other dependencies here if needed
+        pip install numpy pygame pandas
 
-    - name: Run all test scripts individually
+    - name: Run all test scripts individually using python -m
       run: |
         set -e
+        export PYTHONPATH=$(pwd)
         for testfile in tests/*.py; do
-          echo "Running $testfile"
-          python "$testfile"
+          module_name=$(basename "$testfile" .py)
+          if [ "$module_name" != "__init__" ]; then
+            echo "Running tests.$module_name"
+            python -m tests.$module_name
+          fi
         done
