@@ -165,34 +165,62 @@ def main():
             rect_pos[1] -= 1
         if keys[pygame.K_SPACE]:
             # compute the prediction, we get the same array but with different estimated w,h in cm (two last columns)
-            prediction = np.zeros((YOLO_data.shape[0], 7))
+            # prediction = np.zeros((YOLO_data.shape[0], 7))
+            # for i, line in enumerate(YOLO_data):
+            #     class_id, x_c, y_c, w, h, true_w, true_h = line
+            #     prediction[i, 0] = class_id
+            #     prediction[i, 1] = x_c
+            #     prediction[i, 2] = y_c
+
+            #     if class_id != 0:
+            #         print(f"Skipping class {class_id} at line {i}")
+            #         continue
+
+            #     # Convert to pixel coordinates
+            #     rect_x_estimation = int((x_c-w/2) * camera.resolution_px[0])
+            #     rect_y_estimation = int((y_c-h/2) * camera.resolution_px[1])
+            #     rect_width_estimation = int(w * camera.resolution_px[0])
+            #     rect_height_estimation = int(h * camera.resolution_px[1])
+
+            #     # Estimate physical size in cm
+            #     largest_x, largest_y = get_largest_diameters(camera, rect_x_estimation, rect_y_estimation, rect_width_estimation, rect_height_estimation)
+            #     width_cm = largest_x * 100
+            #     height_cm = largest_y * 100
+
+            #     prediction[i, 3] = width_cm
+            #     prediction[i, 4] = height_cm
+            #     prediction[i, 5] = true_w
+            #     prediction[i, 6] = true_h
+
+            #     print(f'line {i}: predicted w={width_cm:.1f} cm, h={height_cm:.1f} cm, actual w={true_w:.1f} cm, h={true_h:.1f} cm')
+            
+            # Above: old wrong version
+            
+            prediction = []
             for i, line in enumerate(YOLO_data):
                 class_id, x_c, y_c, w, h, true_w, true_h = line
-                prediction[i, 0] = class_id
-                prediction[i, 1] = x_c
-                prediction[i, 2] = y_c
-
                 if class_id != 0:
                     print(f"Skipping class {class_id} at line {i}")
                     continue
 
-                # Convert to pixel coordinates
-                rect_x_estimation = int((x_c-w/2) * camera.resolution_px[0])
-                rect_y_estimation = int((y_c-h/2) * camera.resolution_px[1])
+                rect_x_estimation = int((x_c - w / 2) * camera.resolution_px[0])
+                rect_y_estimation = int((y_c - h / 2) * camera.resolution_px[1])
                 rect_width_estimation = int(w * camera.resolution_px[0])
                 rect_height_estimation = int(h * camera.resolution_px[1])
 
-                # Estimate physical size in cm
-                largest_x, largest_y = get_largest_diameters(camera, rect_x_estimation, rect_y_estimation, rect_width_estimation, rect_height_estimation)
+                largest_x, largest_y = get_largest_diameters(
+                    camera, rect_x_estimation, rect_y_estimation,
+                    rect_width_estimation, rect_height_estimation
+                )
                 width_cm = largest_x * 100
                 height_cm = largest_y * 100
 
-                prediction[i, 3] = width_cm
-                prediction[i, 4] = height_cm
-                prediction[i, 5] = true_w
-                prediction[i, 6] = true_h
+                prediction.append([
+                    class_id, x_c, y_c,
+                    width_cm, height_cm,
+                    true_w, true_h
+                ])
 
-                print(f'line {i}: predicted w={width_cm:.1f} cm, h={height_cm:.1f} cm, actual w={true_w:.1f} cm, h={true_h:.1f} cm')
 
             # Now compute error stats
             df = pd.DataFrame(prediction, columns=[
