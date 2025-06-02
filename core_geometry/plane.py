@@ -36,12 +36,12 @@ class Plane:
 
     def signed_distance_to(self, point):
         """Compute signed distance from a point to the plane."""
-        point = np.array(point)
+        point = np.array(point) # In case point is a list or tuple
         return np.dot(self.normal, point) + self.offset
 
     def project_point(self, point):
         """Project a point orthogonally onto the plane."""
-        point = np.array(point)
+        point = np.array(point) # In case point is a list or tuple
         d = self.signed_distance_to(point)
         return point - d * self.normal
 
