@@ -94,7 +94,7 @@ If you use this code, please cite:
 ```
 @article{Grimmer2025,
   author       = {Gauthier Grimmer, Romain Wenger, Clément Flint, Germain Forestier, Valentin Chardon},
-  title        = {Urban trees species classification using Sentinel-2 and Planetscope satellite image time series},
+  title        = {Monitoring Floating Anthropogenic Debris in Urban Rivers with In Situ Cameras},
   journal      = {},
   volume       = {},
   pages        = {},
