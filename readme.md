@@ -93,7 +93,7 @@ If you use this code, please cite:
 
 ```
 @article{Grimmer2025,
-  author       = {Gauthier Grimmer, Romain Wenger, Clément Flint, Germain Forestier, Valentin Chardon},
+  author       = {Gauthier Grimmer, Romain Wenger, Clément Flint, Germain Forestier, Gilles Rixhon, Valentin Chardon},
   title        = {Monitoring Floating Anthropogenic Debris in Urban Rivers with In Situ Cameras},
   journal      = {},
   volume       = {},
