@@ -87,3 +87,18 @@ test ideas (TODO):
   The accuracy of this method depends on the real-world context.
   In the case of a floating object, it makes sense to assume the center of the object is at the ground level.
 - Camera roll is not yet supported, but could be implemented with minimal changes.
+
+## Citation
+If you use this code, please cite:
+
+```
+@article{Grimmer2025,
+  author       = {Gauthier Grimmer, Romain Wenger, Clément Flint, Germain Forestier, Gilles Rixhon, Valentin Chardon},
+  title        = {Monitoring Floating Anthropogenic Debris in Urban Rivers with In Situ Cameras},
+  journal      = {},
+  volume       = {},
+  pages        = {},
+  year         = {},
+  publisher    = {}
+}
+```
