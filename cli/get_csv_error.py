@@ -62,11 +62,17 @@ def print_csv_error(filename, include_non_plastic=False):
     print(f"Standard Deviation Width (cm): {std_err_w:.2f}, Standard Deviation Height (cm): {std_err_h:.2f}")
     print(f"Average Relative Error Width: {np.mean(np.abs(err_w / arr[:, 0])):.2f}, Average Relative Error Height: {np.mean(np.abs(err_h / arr[:, 1])):.2f}")
 
+    return predictions
+
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Usage: python get_csv_error.py <filename>")
         sys.exit(1)
     filename = sys.argv[1]
+
+    preds = print_csv_error(filename)
+    for i, (tw, th, pw, ph) in enumerate(preds):
+        print(f"Ligne {i+1} → True: ({tw:.1f}, {th:.1f}) cm | Pred: ({pw:.1f}, {ph:.1f}) cm")
 
     print_csv_error(filename)
     print_csv_error(filename, include_non_plastic=True)
