@@ -16,6 +16,8 @@ def test_camera_optics_to_fov():
     expected_FOVy = 2 * np.arctan(3.2 / (2 * 4.6))
     assert np.isclose(cam.FOVx_rad, expected_FOVx)
     assert np.isclose(cam.FOVy_rad, expected_FOVy)
+    ray, direction = cam.get_world_ray(960, 540)
+    assert not np.isnan(ray).any()
 
 def test_camera_ray_center_direction():
     cam = Camera((1920, 1080))

@@ -21,6 +21,8 @@ def print_csv_error(filename, include_non_plastic=False):
     camera.yaw_deg = 0.0
     camera.pitch_deg = -25.5
 
+    per_pixel_sensitivities = [[], []]
+
     predictions = []
 
     for _, row in df.iterrows():
@@ -45,6 +47,36 @@ def print_csv_error(filename, include_non_plastic=False):
         # # Standard Deviation Width (cm): 92.00, Standard Deviation Height (cm): 17.82
         # # Average Relative Error Width: 1.00, Average Relative Error Height: 1.00
         # # Hence, the test should at least ensure values lower than these.
+
+        # for each direction (up/down/left/right): add one pixel and add the difference to the per-pixel sensitivity
+        for dir in range(4):
+            distorted_rect_x = rect_x
+            distorted_rect_y = rect_y
+            distorted_rect_w = rect_width
+            distorted_rect_h = rect_height
+            if dir == 0:
+                distorted_rect_y -= 1
+                distorted_rect_h += 1
+            elif dir == 1:
+                distorted_rect_h += 1
+            elif dir == 2:
+                distorted_rect_x -= 1
+                distorted_rect_w += 1
+            elif dir == 3:
+                distorted_rect_w += 1
+            distorted_largest_x, distorted_largest_y = get_largest_diameters(camera, distorted_rect_x, distorted_rect_y, distorted_rect_w, distorted_rect_h)
+
+            distorted_pred_w = distorted_largest_x * 100
+            distorted_pred_h = distorted_largest_y * 100
+
+            if dir in [2, 3]:
+                per_pixel_sensitivities[0].append(np.abs(pred_w - distorted_pred_w))
+            else:
+                per_pixel_sensitivities[1].append(np.abs(pred_h - distorted_pred_h))
+
+    # Calculate the average per-pixel sensitivities
+    per_pixel_sensitivities = [np.mean(sensitivities) for sensitivities in per_pixel_sensitivities]
+    print(f"Per-pixel sensitivities: {per_pixel_sensitivities}")
 
     arr = np.array(predictions)
     err_w = arr[:, 2] - arr[:, 0]
