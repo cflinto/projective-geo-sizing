@@ -98,13 +98,15 @@ test ideas (TODO):
 If you use this code, please cite:
 
 ```
-@article{Grimmer2025,
-  author       = {Gauthier Grimmer, Romain Wenger, Clément Flint, Germain Forestier, Gilles Rixhon, Valentin Chardon},
-  title        = {Monitoring Floating Anthropogenic Debris in Urban Rivers with In Situ Cameras},
-  journal      = {},
-  volume       = {},
-  pages        = {},
-  year         = {},
-  publisher    = {}
+@article{grimmer2025debris,
+title = {A geometric and deep learning reproducible pipeline for monitoring floating anthropogenic debris in urban rivers using in situ camera},
+journal = {Submitted},
+volume = {},
+pages = {},
+year = {2025},
+issn = {},
+doi = {},
+url = {},
+author = {Gauthier Grimmer and Romain Wenger and Clément Flint and Germain Forestier and Gilles Rixhon and Valentin Chardon}
 }
 ```
